@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from serve.api.logit_bias import REQUEST_KEY as BIAS_KEY
 from serve.prompt import CTX_SLACK, overflow_error
-from serve.service_core import WRAP_SOFT_MAX, pass_effective
+from serve.service_core import WRAP_SOFT_MAX, info_line, pass_effective
 
 
 def at_text_boundary(parser, detok) -> bool:
@@ -183,7 +183,7 @@ class ServiceThink:
             elif reopened:
                 print(f"[server] thinking reopened after {thinking_n} tokens with no answer or call, closing it and forcing a call", flush=True)
             else:
-                print(f"[server] thinking budget reached ({thought} tokens), wrapping up", flush=True)
+                info_line(f"[server] thinking budget reached ({thought} tokens), wrapping up")
         elif resumed:
             extra = []
         elif quoted:

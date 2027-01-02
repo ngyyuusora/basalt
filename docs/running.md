@@ -155,7 +155,7 @@ Each request ends with one `done` line:
 - `end`: `stop`, `length`, `cancelled`, `disconnect` or `error`.
 - `hit` gives the expert cache hit rate and `pcie` the share of routed experts read over PCIe. The log and request history compute each rate from the totals across passes and omit it if a required count is missing.
 
-With `--quiet` (config `quiet`), the per-request lines skip the server's stdout: the prompt-read progress, the live rates, the resolved thinking budget, image counts and this done summary go to the web console's log page only. Warnings and errors still print.
+With `--quiet` (config `quiet`), the per-request lines skip the server's stdout: the prompt-read progress, the live rates, the thinking budget and its wrap-up, the image and document counts and this done summary go to the web console's log page only. Warnings and errors still print.
 
 ### Request timing fields
 

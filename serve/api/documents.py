@@ -299,6 +299,7 @@ def _read_pdf(data: bytes, name: str, want) -> tuple[int, str | None, tuple]:
         raise ValueError("this server cannot read PDF documents: pypdf is missing (`uv sync` in the Basalt folder)") \
             from None
     from serve.api import pdf_notes
+    from serve.service_core import info_line      # top-level would be circular: service_core -> frontend -> documents
     logging.getLogger("pypdf").setLevel(logging.ERROR)     # damaged-but-readable files warn on every object
     add_character_maps()
     t0 = time.monotonic()
@@ -343,9 +344,9 @@ def _read_pdf(data: bytes, name: str, want) -> tuple[int, str | None, tuple]:
         text += [form] if form else []
     if text:
         items.append(_text_item("\n".join(text)))
-    print(f"[server] document: {_quoted(name)} {n} pages" + (f", read {read}" if read else "") +
-          f", {scans} as images, {chars} chars of text" + (f", {filled} filled form fields" if filled else "") +
-          (f", {noted} notes" if noted else "") + f", {time.monotonic() - t0:.2f}s", flush=True)
+    info_line(f"[server] document: {_quoted(name)} {n} pages" + (f", read {read}" if read else "") +
+              f", {scans} as images, {chars} chars of text" + (f", {filled} filled form fields" if filled else "") +
+              (f", {noted} notes" if noted else "") + f", {time.monotonic() - t0:.2f}s")
     return n, read, tuple(items)
 
 

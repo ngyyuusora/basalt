@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import contextlib
+import importlib.util
 import io
 import sys
 import threading
@@ -111,6 +112,70 @@ class QuietDoneLine(unittest.TestCase):
     def test_done_line_prints_without_quiet(self):
         out, sink = self.run_request(False)
         self.assertIn(" done ", out)
+        self.assertEqual(sink, [])
+
+
+class QuietThinkingWrapUp(unittest.TestCase):
+    """The wrap-up line completes the thinking-budget family: with QUIET it moves to the sink next to the
+    resolved-budget line. The loop watch's own lines (asked, looped, reopened) stay on stdout by design."""
+
+    def run_wrapped(self, quiet: bool):
+        from serve.tests.test_thinking_budget import ThinkingEngine
+        tok = ByteTokenizer()
+        svc = Service(ThinkingEngine(tok), tok, ChatTemplate.from_file(ROOT / "serve/chat_template.jinja"))
+        sink = []
+        service_core.QUIET, service_core.QUIET_SINK = quiet, (sink.append if quiet else None)
+        try:
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                list(svc.run(tok.encode("2+2?"), True, None, 600, {"reasoning_budget_tokens": 20},
+                             threading.Event()))
+        finally:
+            service_core.QUIET, service_core.QUIET_SINK = False, None
+        return out.getvalue(), sink
+
+    def test_wrap_up_line_moves_to_the_sink(self):
+        out, sink = self.run_wrapped(True)
+        self.assertNotIn("wrapping up", out)
+        self.assertEqual(len([line for line in sink if "wrapping up" in line]), 1)
+
+    def test_wrap_up_line_prints_without_quiet(self):
+        out, sink = self.run_wrapped(False)
+        self.assertIn("wrapping up", out)
+        self.assertEqual(sink, [])
+
+
+_NO_PYPDF = unittest.skipUnless(importlib.util.find_spec("pypdf"), "pypdf is missing: a PDF cannot be read")
+
+
+class QuietDocumentLine(unittest.TestCase):
+    """The document-read line is the images=... videos=... line's counterpart for PDFs: it moves to the sink too."""
+
+    @_NO_PYPDF
+    def test_document_line_moves_to_the_sink(self):
+        from serve.api.documents import _read_pdf
+        from serve.tests.test_documents import make_pdf
+        sink = []
+        service_core.QUIET, service_core.QUIET_SINK = True, sink.append
+        try:
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                _read_pdf(make_pdf(["Mixture of experts."]), "paper.pdf", None)
+        finally:
+            service_core.QUIET, service_core.QUIET_SINK = False, None
+        self.assertNotIn("document:", out.getvalue())
+        self.assertEqual(len(sink), 1)
+        self.assertIn("paper.pdf", sink[0])
+
+    @_NO_PYPDF
+    def test_document_line_prints_without_quiet(self):
+        from serve.api.documents import _read_pdf
+        from serve.tests.test_documents import make_pdf
+        sink = []
+        try:
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                _read_pdf(make_pdf(["Mixture of experts."]), "paper.pdf", None)
+        finally:
+            service_core.QUIET, service_core.QUIET_SINK = False, None
+        self.assertIn("document:", out.getvalue())
         self.assertEqual(sink, [])
 
 
